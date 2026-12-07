@@ -31,14 +31,36 @@ function Add-Task {
     else {
         $newId = ($tasks | Measure-Object -Property Id -Maximum).Maximum
     }
-    $newTask = @([PSCustomObject]@{Id = $newId; Title = $title; Done = "$false"})
+    $newTask = @([PSCustomObject]@{Id = $newId; Title = $title; Done = "$false" })
     $tasks += $newTask
     return $tasks
 }
 
 #main task array for now
-$tasks = @(
-    Add-Task -tasks $tasks -title "Walk the dog"
-)
+$tasks = @()
+$running = $true
 
-Show-Tasks -tasks $tasks
+while ($running -eq $true) {
+    Write-Host "Welcome to task-TTY!"
+    Write-Host "0. Quit"
+    Write-Host "1. Show Tasks"
+    Write-Host "2. Add a task"
+    $choice = Read-Host "Enter a number to start"
+    switch ($choice) {
+        "0" {
+            $running = $false
+            if ($running -eq $false) {
+                break
+            }
+        }
+        "1" {
+            Show-Tasks -tasks $tasks
+        }
+        "2" {
+            $title = Read-Host "Enter a title for your new task: "
+            $tasks = @(Add-Task -tasks $tasks -title $title)
+            Write-Host "Added" -ForegroundColor Green
+        }
+
+    }
+}
