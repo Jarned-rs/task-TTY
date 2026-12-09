@@ -11,11 +11,14 @@ function Show-Tasks {
     foreach ($task in $tasks) {
         if ($task.Done -eq $True) {
             $mark = "x"
+            $color = "DarkGray"
         }
         else {
             $mark = " "
+            $color = "White"
         }
-        Write-Host "[$($mark)] $($task.Id). $($task.Title)"
+        Write-Host "[$($mark)]" -NoNewLine -ForegroundColor $color
+        Write-Host "$($task.Id). $($task.Title)"
     }
 }
 
@@ -47,12 +50,13 @@ function Save-Tasks {
     $text | Set-Content -Path $savedFile
 }
 
-function Display-Tasks {
+function Get-Tasks {
     if (-not (Test-Path $savedFile)) {
         return @()
     }
     $text = Get-Content -Path $savedFile -Raw
     if (([string]::IsNullOrWhiteSpace($text))) {
+        Write-Host "No tasks saved!"
         return @()
     }
     return @($text | ConvertFrom-Json)
@@ -78,14 +82,26 @@ function Remove-Tasks {
         $tasks,
         $target
     )
-    Write-Host $tasks
+    Show-Tasks -tasks $tasks
     $ask = Read-Host "Select the story you would like to delete (as a number)"
-    $target = $tasks[$ask]
+    try {
+        $number = [int]$ask
+    }
+    catch {
+        Write-Host "Please enter a valid number" -ForegroundColor Red
+        Read-Host "Press enter to go back"
+        return $tasks
+    }
+    $target = $tasks | Where-Object {$_.Id -eq $number}
+    if ($null -eq $target) {
+        Write-Host "No task found!"
+        return $tasks
+    }
     $confirm = Read-Host "Would you like to delete $($target.Id) (y/n)" 
     if ($confirm -eq "y") {
         $tasks = @($tasks | Where-Object {$_.id -ne $target.id})
-        Display-Tasks
     }
+    return $tasks
 }
 
 #main task array for now
@@ -93,6 +109,7 @@ $tasks = @()
 $running = $true
 
 while ($running -eq $true) {
+    Clear-Host
     Write-Host "Welcome to task-TTY!"
     Write-Host "0. Quit"
     Write-Host "1. Show Tasks"
@@ -108,34 +125,54 @@ while ($running -eq $true) {
         }
         "1" {
             Show-Tasks -tasks $tasks
+            Read-Host "Press any character to return to the main menu"
         }
         "2" {
             $title = Read-Host "Enter a title for your new task"
             $tasks = @(Add-Task -tasks $tasks -title $title)
             Write-Host "Added" -ForegroundColor Green
+            Read-Host "Press any character to go to the main menu"
         }
         "3" {
             Save-Tasks -tasks $tasks
             Write-Host "Saved"
+            Read-Host "Press enter to go to the main menu"
         }
         "4" {
-            $tasks = @(Display-Tasks)
+            $tasks = @(Get-Tasks)
+            Show-Tasks -tasks $tasks
+            Read-Host "Enter any character to go to the main menu"
         }
         default {
             Write-Host "Not an option!"
+            Read-Host "Press a character to go to the main menu"
         }
         "5" {
+            if ($tasks.count -eq 0) {
+                Write-Host "No tasks yet"
+                continue
+            }
+            Show-tasks -tasks $tasks
             $number = Read-Host "Enter the task number which is now complete"
-            Complete-Task -tasks $tasks -number $number
+            try {
+                $confirm = [int]$number
+            }
+            catch {
+                Write-Host "Invalid input"
+                continue
+            }
+            $result = Complete-Task -tasks $tasks -number $confirm
             if ($result) {
                 Write-Host "Completed" -ForegroundColor Green
             }
             else {
-                Write-Host "Failed" -ForegroundColor Red
+                Write-Host "Failed, no task with that id" -ForegroundColor Red
             }
+            Read-Host "Press any character to go to the main menu"
         }
         "6" {
-            Remove-Tasks -tasks $tasks -target $target
+            $tasks = @(Remove-Tasks -tasks $tasks)
+            Read-Host "Press any character to go to the main menu"
         }
 
     }
