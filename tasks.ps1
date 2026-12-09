@@ -82,6 +82,10 @@ function Remove-Tasks {
         $tasks,
         $target
     )
+    if ($tasks.Count -eq 0) {
+        Write-Host "No tasks found"
+        return $tasks
+    }
     Show-Tasks -tasks $tasks
     $ask = Read-Host "Select the story you would like to delete (as a number)"
     try {
@@ -104,20 +108,34 @@ function Remove-Tasks {
     return $tasks
 }
 
+#main menu function
+function Show-MainMenu {
+    param (
+        $rows
+    )
+    $rows = @(
+        [PSCustomObject]@{Number = "0."; Does = "Quit"}
+        [PSCustomObject]@{Number = "1."; Does = "Show Tasks"}
+        [PSCustomObject]@{Number = "2."; Does = "Add a task"}
+        [PSCustomObject]@{Number = "3."; Does = "Save tasks"}
+        [PSCustomObject]@{Number = "4."; Does = "Load saved tasks"}
+        [PSCustomObject]@{Number = "5."; Does = "Complete a task"}
+        [PSCustomObject]@{Number = "6."; Does = "Delete a task"}
+    )
+    Clear-Host
+    Write-Host "Welcome to Task-TTY" -ForegroundColor DarkYellow
+    foreach ($row in $rows){
+        Write-Host ("{0,-4} {1}" -f $row.Number, $row.Does)
+    }
+    Show-Tasks -tasks $tasks
+}
+
 #main task array for now
 $tasks = @()
 $running = $true
 
 while ($running -eq $true) {
-    Clear-Host
-    Write-Host "Welcome to task-TTY!"
-    Write-Host "0. Quit"
-    Write-Host "1. Show Tasks"
-    Write-Host "2. Add a task"
-    Write-Host "3. Save tasks"
-    Write-Host "4. Load saved tasks"
-    Write-Host "5. Complete a Task"
-    Write-Host "6. Delete a task"
+    Show-MainMenu -rows $rows
     $choice = Read-Host "Enter a number to start"
     switch ($choice) {
         "0" {
@@ -150,6 +168,7 @@ while ($running -eq $true) {
         "5" {
             if ($tasks.count -eq 0) {
                 Write-Host "No tasks yet"
+                Read-Host "Press any key to continue"
                 continue
             }
             Show-tasks -tasks $tasks
@@ -159,6 +178,7 @@ while ($running -eq $true) {
             }
             catch {
                 Write-Host "Invalid input"
+                Read-Host "Enter any character to continue"
                 continue
             }
             $result = Complete-Task -tasks $tasks -number $confirm
@@ -174,6 +194,5 @@ while ($running -eq $true) {
             $tasks = @(Remove-Tasks -tasks $tasks)
             Read-Host "Press any character to go to the main menu"
         }
-
     }
 }
