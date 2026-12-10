@@ -108,6 +108,63 @@ function Remove-Tasks {
     return $tasks
 }
 
+#editing tasks
+function Edit-Task {
+    param (
+    $tasks,
+    $target
+    )
+    if ($tasks.count -eq 0) {
+        Write-Host "No tasks found yet!"
+        return $tasks
+    }
+    Show-Tasks -tasks $tasks
+    $ask = Read-Host "Enter the number of the task you would like to edit"
+    try {
+        $number = [int]$ask
+    }
+    catch {
+        Write-Host "Please enter a valid number"
+        Read-Host "Press enter to return"
+        return $tasks
+    }
+    $target = $tasks | Where-Object {$_.Id -eq $number}
+    if ($null -eq $target) {
+        Write-Host "No task found!"
+        return
+    }
+    $editContent = Read-Host "Enter the name of the new task"
+    $target.title = "$($editContent)"
+    if ($target.title -eq $editContent) {
+        Write-Host "Saved" -ForegroundColor DarkGreen
+        return $tasks
+    }
+    else {
+        Write-Host "Error" -ForegroundColor Red
+        return $tasks
+    }
+}
+
+#clearing complete tasks function 
+function Clear-CompleteTasks {
+    param (
+        $tasks
+    )
+    $confirm = Read-Host "Are you sure that you want to clear completed tasks? (y/n)"
+    if ($confirm -eq "y") {
+        $tasks = @($tasks | Where-Object {$_.Done -ne $true})
+        return $tasks
+    }
+    elseif ($confim -eq "n") {
+        Write-Host "Canceled" -ForegroundColor DarkYellow
+        return $tasks
+    }
+    else {
+        Write-Host "Cancelled as input was not applicable" -ForegroundColor Red
+        return $tasks
+    }
+}
+
 #main menu function
 function Show-MainMenu {
     param (
@@ -121,6 +178,8 @@ function Show-MainMenu {
         [PSCustomObject]@{Number = "4."; Does = "Load saved tasks"}
         [PSCustomObject]@{Number = "5."; Does = "Complete a task"}
         [PSCustomObject]@{Number = "6."; Does = "Delete a task"}
+        [PSCustomObject]@{Number = "7."; Does = "Edit a task"}
+        [PSCustomObject]@{Number = "8."; Does = "Clear completed tasks"}
     )
     Clear-Host
     Write-Host "Welcome to Task-TTY" -ForegroundColor DarkYellow
@@ -192,6 +251,14 @@ while ($running -eq $true) {
         }
         "6" {
             $tasks = @(Remove-Tasks -tasks $tasks)
+            Read-Host "Press any character to go to the main menu"
+        }
+        "7" {
+            $tasks = @(Edit-Task -tasks $tasks)
+            Read-Host "Press any character to go to the main menu"
+        }
+        "8" {
+            $tasks = @(Clear-CompleteTasks -tasks $tasks)
             Read-Host "Press any character to go to the main menu"
         }
     }
