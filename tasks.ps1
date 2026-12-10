@@ -46,20 +46,31 @@ function Save-Tasks {
     param (
         $tasks
     )
-    $text = ConvertTo-Json -InputObject $tasks
-    $text | Set-Content -Path $savedFile
+    try {
+        $text = ConvertTo-Json -InputObject $tasks
+        $text | Set-Content -Path $savedFile
+    }
+    catch {
+        Write-Host "Failed to save. Check file status" -ForegroundColor Red
+    }
 }
 
 function Get-Tasks {
     if (-not (Test-Path $savedFile)) {
         return @()
     }
-    $text = Get-Content -Path $savedFile -Raw
-    if (([string]::IsNullOrWhiteSpace($text))) {
-        Write-Host "No tasks saved!"
+    try {
+        $text = Get-Content -Path $savedFile -Raw
+        if (([string]::IsNullOrWhiteSpace($text))) {
+            Write-Host "No tasks saved!"
+            return @()
+        }
+        return @($text | ConvertFrom-Json)
+    }
+    catch {
+        Write-Host "Failed to load file. Check for corruption" -ForegroundColor Red
         return @()
     }
-    return @($text | ConvertFrom-Json)
 }
 
 #completing tasks
@@ -131,18 +142,25 @@ function Edit-Task {
     $target = $tasks | Where-Object {$_.Id -eq $number}
     if ($null -eq $target) {
         Write-Host "No task found!"
-        return
+        return $tasks
     }
     $editContent = Read-Host "Enter the name of the new task"
-    $target.title = "$($editContent)"
-    if ($target.title -eq $editContent) {
-        Write-Host "Saved" -ForegroundColor DarkGreen
+    if ([string]::IsNullOrWhiteSpace($target.title)) {
+        Write-Host "Invalid task name"
         return $tasks
     }
-    else {
-        Write-Host "Error" -ForegroundColor Red
-        return $tasks
+    else{
+        $target.title = "$($editContent)"
+        if ($target.title -eq $editContent) {
+            Write-Host "Saved" -ForegroundColor DarkGreen
+            return $tasks
+        }
+        else {
+            Write-Host "Error" -ForegroundColor Red
+            return $tasks
+        }
     }
+    
 }
 
 #clearing complete tasks function 
@@ -150,19 +168,27 @@ function Clear-CompleteTasks {
     param (
         $tasks
     )
-    $confirm = Read-Host "Are you sure that you want to clear completed tasks? (y/n)"
-    if ($confirm -eq "y") {
-        $tasks = @($tasks | Where-Object {$_.Done -ne $true})
-        return $tasks
-    }
-    elseif ($confim -eq "n") {
-        Write-Host "Canceled" -ForegroundColor DarkYellow
-        return $tasks
+    if ($null -eq @(tasks | Where-Object {$_.Done -eq $true}).Count)
+    {
+        $confirm = Read-Host "Are you sure that you want to clear completed tasks? (y/n)"
+        if ($confirm -eq "y") {
+            $tasks = @($tasks | Where-Object {$_.Done -ne $true})
+            return $tasks
+        }
+        elseif ($confirm -eq "n") {
+            Write-Host "Canceled" -ForegroundColor DarkYellow
+            return $tasks
+        }
+        else {
+            Write-Host "Cancelled as input was not applicable" -ForegroundColor Red
+            return $tasks
+        }
     }
     else {
-        Write-Host "Cancelled as input was not applicable" -ForegroundColor Red
+        Write-Host "No completed tasks found!" -ForegroundColor
         return $tasks
     }
+    
 }
 
 #main menu function
