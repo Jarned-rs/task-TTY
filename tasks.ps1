@@ -182,7 +182,9 @@ function Show-MainMenu {
         [PSCustomObject]@{Number = "8."; Does = "Clear completed tasks"}
     )
     Clear-Host
-    Write-Host "Welcome to Task-TTY" -ForegroundColor DarkYellow
+    $stat = ($tasks | Where-Object {$_.Done -eq $true}).Count
+    Write-Host "Welcome to Task-TTY" -ForegroundColor DarkYellow -NoNewline
+    Write-Host " You have completed $($stat) tasks!" -ForegroundColor DarkGreen
     foreach ($row in $rows){
         Write-Host ("{0,-4} {1}" -f $row.Number, $row.Does)
     }
