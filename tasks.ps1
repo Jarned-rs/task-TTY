@@ -191,6 +191,36 @@ function Clear-CompleteTasks {
     
 }
 
+function Duplicate_Task {
+    param (
+        $tasks,
+        $number
+    )
+    if ($tasks.count -eq 0){
+        Write-Host "No tasks yet!"
+        Read-Host "Press enter to return to the main menu"
+        return $tasks
+    }
+    Show-Tasks -tasks $tasks
+    $ask = Read-Host "Enter the number of the task you would like to duplicate?"
+    try {
+        $number = [int]$ask
+    }
+    catch {
+        Write-Host "Please enter a valid number!"
+        Read-Host "Press enter to return to the main menu"
+        return $tasks
+    }
+    $target = ($tasks | Where-Object {$_.Id -eq $number})
+    if ($null -eq $target) {
+        Write-Host "No task found!"
+        Read-Host "Press enter to return to the main menu"
+        return $tasks
+    }
+    Add-Task -tasks $tasks -title $target.title
+    Write-Host "Duplicated!" -ForegroundColor Green
+}
+
 #main menu function
 function Show-MainMenu {
     param (
@@ -206,6 +236,7 @@ function Show-MainMenu {
         [PSCustomObject]@{Number = "6."; Does = "Delete a task"}
         [PSCustomObject]@{Number = "7."; Does = "Edit a task"}
         [PSCustomObject]@{Number = "8."; Does = "Clear completed tasks"}
+        [PSCustomObject]@{Number = "9."; Does = "Duplicate a task"}
     )
     Clear-Host
     $stat = ($tasks | Where-Object {$_.Done -eq $true}).Count
@@ -287,6 +318,10 @@ while ($running -eq $true) {
         }
         "8" {
             $tasks = @(Clear-CompleteTasks -tasks $tasks)
+            Read-Host "Press any character to go to the main menu"
+        }
+        "9" {
+            $tasks = @(Duplicate_Task -tasks $tasks)
             Read-Host "Press any character to go to the main menu"
         }
     }
