@@ -252,14 +252,14 @@ function Edit-TaskOrder {
     $move = Read-Host "Would you like to move the task up or down? "
     if ($move -eq "up") {
         $toBeMoved = ($tasks | Where-Object {$_.Id -eq ($number + 1)})
-        $toBeMoved.Id =- 1
-        $target.Id =+ 1
+        $toBeMoved.Id = ($toBeMoved - 1)
+        $target.Id = ($toBeMoved + 1)
         return $tasks
     }
     if ($move -eq "down") {
         $toBeMoved = ($tasks | Where-Object {$_.Id -eq ($number - 1)})
-        $toBeMoved.Id =+ 1
-        $target.Id =- 1
+        $toBeMoved.Id = ($toBeMoved + 1)
+        $target.Id = ($target.Id - 1)
         return $tasks
     }
 }
