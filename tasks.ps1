@@ -191,7 +191,7 @@ function Clear-CompleteTasks {
     
 }
 
-function Duplicate_Task {
+function Copy-Task {
     param (
         $tasks,
         $number
@@ -217,8 +217,51 @@ function Duplicate_Task {
         Read-Host "Press enter to return to the main menu"
         return $tasks
     }
-    Add-Task -tasks $tasks -title $target.title
-    Write-Host "Duplicated!" -ForegroundColor Green
+    else {
+        Add-Task -tasks $tasks -title $target.title
+        Write-Host "Duplicated!" -ForegroundColor Green
+    }
+}
+
+function Edit-TaskOrder {
+    param (
+        $tasks,
+        $number
+    )
+    if ($tasks.count -eq 0 -or $tasks.count -lt 2) {
+        Write-Host "Not enough tasks to complete action!"
+        Read-Host "Press enter to return"
+        return $tasks
+    }
+    Show-Tasks -tasks $tasks
+    $ask = Read-Host "Enter the number of the task you would like to edit the order of: "
+    try {
+        $number = [int]$ask
+    }
+    catch {
+        Write-Host "Please enter a valid number! "
+        Read-Host "Please enter to return to the main menu: "
+        return $tasks
+    }
+    $target = ($tasks | Where-Object {$_.Id -eq $number})
+    if ($null -eq $target) {
+        Write-Host "Please enter a valid number! "
+        Read-Host "Press enter to return to the main menu: "
+        return $tasks
+    }
+    $move = Read-Host "Would you like to move the task up or down? "
+    if ($move -eq "up") {
+        $toBeMoved = ($tasks | Where-Object {$_.Id -eq ($number + 1)})
+        $toBeMoved.Id =- 1
+        $target.Id =+ 1
+        return $tasks
+    }
+    if ($move -eq "down") {
+        $toBeMoved = ($tasks | Where-Object {$_.Id -eq ($number - 1)})
+        $toBeMoved.Id =+ 1
+        $target.Id =- 1
+        return $tasks
+    }
 }
 
 #main menu function
@@ -237,6 +280,7 @@ function Show-MainMenu {
         [PSCustomObject]@{Number = "7."; Does = "Edit a task"}
         [PSCustomObject]@{Number = "8."; Does = "Clear completed tasks"}
         [PSCustomObject]@{Number = "9."; Does = "Duplicate a task"}
+        [PSCustomObject]@{Number = "10."; Does = "Edit task order"}
     )
     Clear-Host
     $stat = ($tasks | Where-Object {$_.Done -eq $true}).Count
@@ -321,8 +365,12 @@ while ($running -eq $true) {
             Read-Host "Press any character to go to the main menu"
         }
         "9" {
-            $tasks = @(Duplicate_Task -tasks $tasks)
+            $tasks = @(Copy-Task -tasks $tasks)
             Read-Host "Press any character to go to the main menu"
+        }
+        "10" {
+            $tasks = @(Edit-TaskOrder -tasks $tasks)
+            Read-Host "Press enter to return to the main menu"
         }
     }
 }
