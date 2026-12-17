@@ -48,7 +48,7 @@ function Save-Tasks {
     )
     try {
         $text = ConvertTo-Json -InputObject $tasks
-        $text | Set-Content -Path $savedFile
+        $text | Set-Content -Path $savedFile -ErrorAction Stop
     }
     catch {
         Write-Host "Failed to save. Check file status" -ForegroundColor Red
@@ -60,7 +60,7 @@ function Get-Tasks {
         return @()
     }
     try {
-        $text = Get-Content -Path $savedFile -Raw
+        $text = Get-Content -Path $savedFile -Raw -ErrorAction Stop
         if (([string]::IsNullOrWhiteSpace($text))) {
             Write-Host "No tasks saved!"
             return @()
